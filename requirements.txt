@@ -1,0 +1,13 @@
+numpy
+opencv-python
+pillow
+asyncio
+dataclasses
+typing-extensions
+transformers
+openai
+scikit-image
+matplotlib
+pydantic
+networkx
+pytest
