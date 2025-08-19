@@ -1,13 +1,16 @@
-# Epistemy: Vision-Language Orchestration System for Microscopy
+# Epistemy - Scientific Investigation System
 
-An agentic AI system that orchestrates fluorescence microscopy by integrating epistemic reasoning (understanding/knowledge) with empirical actions (physical control). The system uses Vision-Language Models (VLMs) and Large Language Models (LLMs) to autonomously conduct scientific investigations.
+Epistemy is an intelligent system for automated scientific investigations using microscopy. It combines stateless tool execution, intelligent task generation, and comprehensive validation to conduct adaptive scientific research that integrates epistemic reasoning (understanding/knowledge) with empirical actions (physical control).
 
 ## Overview
 
-Epistemy demonstrates the epistemic-empirical loop in automated scientific discovery:
-- **Epistemic reasoning**: Understanding observations and generating hypotheses
-- **Empirical actions**: Controlling microscope hardware to gather evidence
-- **Dynamic task generation**: Actions spawn new tasks based on what is observed
+Epistemy transforms scientific investigation by providing:
+
+- **Intelligent Task Generation**: Converts natural language research goals into structured investigation plans
+- **Tool-Based Architecture**: Stateless, composable tools for microscopy operations  
+- **Adaptive Strategies**: Dynamic adjustment of investigation approach based on experimental results
+- **Scientific Validation**: Comprehensive safety and quality checks for all operations
+- **Context-Aware Execution**: Maintains investigation context for informed decision-making
 
 ## Quick Start
 
@@ -25,166 +28,220 @@ Epistemy demonstrates the epistemic-empirical loop in automated scientific disco
 
 3. **Watch the System Work**
    The system will:
-   - Parse your research goal into actionable tasks
-   - Execute tasks using specialized agents
+   - Parse your research goal into actionable tool calls
+   - Execute tools with comprehensive validation
    - Generate follow-up tasks based on observations
+   - Adapt investigation strategy dynamically
    - Provide a complete investigation report
 
 ## Architecture
 
-### Multi-Agent System
-- **VisionAgent**: Analyzes images for cellular features and objects
-- **ReasoningAgent**: Generates hypotheses and plans experiments  
-- **HardwareControlAgent**: Controls microscope hardware
-- **Orchestrator**: Coordinates all agents and manages task flow
+### Core Components
 
-### Dynamic Task System
-Tasks can spawn other tasks based on observations:
+#### Tool Registry (`core/tool_registry.py`)
+Centralized registry of scientific tools, each encapsulating a specific capability:
+- `MicroscopeImageTool`: Image acquisition from microscopy hardware
+- `ComputerVisionTool`: Automated image analysis and object detection
+- `ScientificReasoningTool`: Hypothesis generation from experimental observations
+- `ExperimentPlannerTool`: Follow-up experiment design and planning
+- `HardwareControlTool`: Microscope stage movement and focus control
+
+#### Validation System (`core/hooks.py`)
+Multi-layer validation ensuring scientific rigor and operational safety:
+- **MicroscopeOperationValidator**: Prevents dangerous hardware movements
+- **HypothesisQualityValidator**: Ensures hypotheses are testable and falsifiable  
+- **ExperimentDesignValidator**: Validates experimental design principles
+- **ImageQualityValidator**: Checks image acquisition parameters
+
+#### Task Generation (`core/task_generator.py`)
+Intelligent system for converting research goals into executable actions:
+- Natural language processing of research objectives
+- Context-aware follow-up task generation
+- Adaptive strategy modification based on experimental results
+- Recovery task generation for failed operations
+
+#### Tool Call System (`core/tool_calls.py`)
+Lightweight execution model for scientific operations:
+- `ScientificToolCall`: Structured representation of operations
+- `ScientificToolCallExecutor`: Validated execution engine
+- `ToolCallQueue`: Priority-based operation scheduling
+
+#### Investigation Orchestrator (`core/orchestrator.py`)
+Main coordination system managing the complete investigation lifecycle:
+- Investigation planning and execution
+- Context management and decision-making
+- Progress tracking and reporting
+- Adaptive strategy adjustment
+
+## Features
+
+### Scientific Rigor
+- **Testable Hypotheses**: Ensures all generated hypotheses include testable predictions
+- **Falsifiable Claims**: Validates that hypotheses can be proven wrong
+- **Experimental Controls**: Incorporates proper experimental design principles
+- **Statistical Considerations**: Includes success metrics and validation criteria
+
+### Safety Systems
+- **Hardware Protection**: Prevents movements that could damage equipment or samples
+- **Parameter Validation**: Ensures acquisition settings are within safe ranges
+- **Error Recovery**: Automatic generation of recovery strategies for failed operations
+- **Emergency Stops**: Capability to halt operations when safety conditions are violated
+
+### Flexibility
+- **Modular Tools**: Each tool can be used independently or combined with others
+- **Extensible Validation**: Easy addition of new validation rules for different protocols
+- **Configurable Strategies**: Investigation approaches can be customized for different research domains
+- **LLM Integration Ready**: Architecture supports integration with various language models
+
+## Usage
+
+### Basic Investigation
+
 ```python
-# Example: Image acquisition spawns analysis
-acquire_image_task -> analyze_image_task -> hypothesis_task -> experiment_task
-```
-
-### Key Components
-
-#### 1. Epistemic Seed Processor
-Converts research goals into structured investigation plans:
-```python
-goal = "Track cell divisions in nematode embryo"
-# Becomes: structured objectives + initial tasks + success criteria
-```
-
-#### 2. Task Queue with Dependencies
-```python
-class Task:
-    type: TaskType           # ACQUIRE_IMAGE, ANALYZE_IMAGE, etc.
-    dependencies: List[str]  # Must complete before execution  
-    priority: float         # Higher priority = executed first
-    rationale: str          # Why this task exists
-```
-
-#### 3. Mock Microscope
-Simulates real microscope for development/testing:
-- Generates synthetic cellular images
-- Simulates stage movement and focusing
-- Returns realistic imaging data
-
-## Example Usage
-
-```python
-from orchestrator.main_orchestrator import Orchestrator
-from microscope.mock_microscope import MockMicroscope
+from core.orchestrator import EpistemicOrchestrator
+from microscope.simple_mock_microscope import SimpleMockMicroscope
 
 # Initialize system
-microscope = MockMicroscope()
-orchestrator = Orchestrator(microscope)
+microscope = SimpleMockMicroscope()
+microscope.connect()
 
-# Define research goal
-goal = "Identify abnormal cell division patterns"
+orchestrator = EpistemicOrchestrator(microscope)
 
-# Run autonomous investigation
-await orchestrator.investigate(goal)
-orchestrator.generate_report()
+# Conduct investigation
+await orchestrator.investigate(
+    "Track cell divisions in nematode embryo and identify abnormal patterns"
+)
+
+# View results
+orchestrator.generate_investigation_report()
 ```
 
-## Current Capabilities
+### Tool Registry Usage
 
-✅ **Implemented (Phase 1)**
-- [x] Multi-agent architecture with message passing
-- [x] Dynamic task queue with dependency resolution
-- [x] Epistemic seed processing (goal → tasks)
-- [x] Mock microscope simulation
-- [x] Basic vision analysis (object detection, counting)
-- [x] Hypothesis generation based on observations
-- [x] Complete investigation workflow and reporting
+```python
+from core.tool_registry import EpistemyToolRegistry
 
-🚧 **Next Steps (Phases 2-4)**
-- [ ] Real VLM/LLM integration (CLIP, BLIP, GPT-4V)
-- [ ] Sophisticated computer vision (cell tracking, lineage analysis)
-- [ ] Real microscope hardware control
-- [ ] Reference map system with spatial/temporal memory
-- [ ] Advanced reasoning with uncertainty quantification
-- [ ] Domain-specific agents for C. elegans embryo analysis
+registry = EpistemyToolRegistry(microscope)
 
-## File Structure
+# Execute individual tools
+result = await registry.execute("acquire_image", {"exposure": 100})
+analysis = await registry.execute("analyze_image", {"detailed": True})
+```
+
+### Custom Validation
+
+```python
+from core.hooks import ScientificProtocolHooks, ScientificValidator
+
+class CustomValidator(ScientificValidator):
+    def validate(self, tool_call):
+        # Custom validation logic
+        return True
+
+hooks = ScientificProtocolHooks()
+hooks.add_pre_validator(CustomValidator())
+```
+
+## Demo Modes
+
+The system includes three demonstration modes:
+
+1. **Full Investigation** (`python main.py`): Complete investigation workflow
+2. **Tool Registry Demo**: Individual tool testing and validation
+3. **Hooks System Demo**: Validation system demonstration
+
+## Project Structure
 
 ```
 epistemy/
-├── agents/
-│   ├── base_agent.py      # Abstract Agent class
-│   └── simple_agents.py   # Vision, Reasoning, Hardware agents
-├── tasks/
-│   └── task_system.py     # Task and TaskQueue classes
-├── orchestrator/
-│   └── main_orchestrator.py  # Main coordination logic
-├── microscope/
-│   └── mock_microscope.py    # Simulated microscope hardware
-├── experiments/           # Domain-specific implementations
-├── main.py               # Entry point
-├── requirements.txt      # Dependencies
-└── README.md            # This file
+├── core/                    # Core system modules
+│   ├── __init__.py
+│   ├── tool_registry.py     # Tool management and execution
+│   ├── hooks.py            # Validation and safety systems
+│   ├── task_generator.py   # Intelligent task generation
+│   ├── tool_calls.py       # Execution model
+│   └── orchestrator.py     # Main coordination system
+├── microscope/             # Microscopy hardware interfaces
+│   ├── mock_microscope.py   # Original mock with OpenCV
+│   └── simple_mock_microscope.py  # Simplified mock
+├── experiments/            # Experimental protocols
+├── main.py                 # System demonstration and entry point
+├── requirements.txt        # Dependencies
+├── ARCHITECTURE.md         # Technical architecture documentation
+└── README.md              # This file
 ```
 
-## Research Goals Examples
+## Requirements
 
-The system can parse and execute various research objectives:
+- Python 3.8+
+- NumPy (for numerical operations)
+- AsyncIO (for asynchronous execution)
 
-- `"Track cell divisions in nematode embryo and identify any abnormal patterns"`
-- `"Survey sample for fluorescent markers and quantify expression levels"`
-- `"Monitor cellular migration patterns over time"`
-- `"Detect and characterize cellular stress responses"`
+Optional dependencies:
+- OpenCV (for advanced microscopy mock)
+- Real microscopy hardware drivers
 
-## Dependencies
+## Installation
 
-Core scientific computing and AI libraries:
-- `numpy`, `opencv-python`, `pillow` - Image processing
-- `transformers`, `openai` - AI models (future integration)
-- `scikit-image`, `matplotlib` - Advanced imaging and visualization
-- `asyncio` - Asynchronous task execution
-- `pytest` - Testing framework
+1. Clone the repository
+2. Install dependencies: `pip install -r requirements.txt`
+3. Run demonstration: `python main.py`
 
-## Development Principles
+## Scientific Applications
 
-1. **Tasks are autonomous** - Carry all context needed for execution
-2. **Agents are specialized** - Each does one thing well  
-3. **Communication is asynchronous** - Agents work independently
-4. **Observations drive actions** - What you see determines what you do next
-5. **Everything is logged** - Complete audit trail of decisions
-6. **Failure is expected** - Robust error handling and recovery
+Epistemy is designed for various scientific domains:
 
-## Testing
+- **Cell Biology**: Tracking cell division, migration, and morphology
+- **Developmental Biology**: Monitoring embryonic development patterns
+- **Microbiology**: Analyzing bacterial behavior and growth patterns
+- **Materials Science**: Investigating material properties and structures
+- **Quality Control**: Automated inspection and anomaly detection
 
-The system includes comprehensive testing capabilities:
+## Integration
 
-```bash
-# Run with mock microscope (default)
-python main.py
+### LLM Integration
+Replace `MockLLMReasoner` with real language model integration:
 
-# Test specific components
-python -m pytest tests/
+```python
+from openai import AsyncOpenAI
 
-# View task execution flow
-# (Enable detailed logging in orchestrator)
+class OpenAIReasoner:
+    def __init__(self, api_key):
+        self.client = AsyncOpenAI(api_key=api_key)
+    
+    async def reason(self, prompt: str) -> str:
+        response = await self.client.chat.completions.create(
+            model="gpt-4",
+            messages=[{"role": "user", "content": prompt}]
+        )
+        return response.choices[0].message.content
+```
+
+### Hardware Integration
+Replace mock microscope with real hardware:
+
+```python
+from your_microscope_driver import RealMicroscope
+
+orchestrator = EpistemicOrchestrator(RealMicroscope())
 ```
 
 ## Contributing
 
-This is a research prototype demonstrating autonomous scientific investigation. Key areas for contribution:
-
-1. **Computer Vision**: Better cell detection, tracking, and analysis
-2. **AI Integration**: Real VLM/LLM integration for advanced reasoning
-3. **Hardware Control**: Real microscope API integrations
-4. **Domain Knowledge**: Biological expertise for C. elegans and other model organisms
-5. **Evaluation**: Metrics for autonomous investigation quality
+1. Follow the existing architecture patterns
+2. Add comprehensive validation for new operations
+3. Include proper docstrings and type hints
+4. Test both individual tools and integration scenarios
+5. Maintain scientific rigor in all generated hypotheses and experiments
 
 ## License
 
-Research prototype - see individual component licenses for dependencies.
+[Your license here]
 
-## Citation
+## Contact
 
-If you use this system in research, please cite:
-```
-Epistemy: Vision-Language Orchestration System for Microscopy
-Autonomous Scientific Investigation through Epistemic-Empirical Loops
-```
+[Your contact information here]
+
+---
+
+*Epistemy enables intelligent, adaptive scientific investigation through the combination of structured tool execution and context-aware decision making.*
